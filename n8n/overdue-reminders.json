@@ -1,0 +1,68 @@
+{
+  "name": "LendLoop Overdue Reminders",
+  "nodes": [
+    {
+      "id": "1",
+      "name": "Daily Schedule",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [200, 300],
+      "parameters": { "rule": { "interval": [{ "field": "days", "daysInterval": 1 }] } }
+    },
+    {
+      "id": "2",
+      "name": "Fetch Overdue Loans",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [420, 300],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "parameters": {
+        "url": "={{$env.CONVEX_SITE_URL}}/overdue-loans",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth"
+      }
+    },
+    {
+      "id": "3",
+      "name": "Sign & Mark Reminder Sent",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [640, 300],
+      "parameters": {
+        "jsCode": "const crypto = require('crypto');\nconst secret = $env.LENDLOOP_WEBHOOK_SECRET;\nconst today = new Date().toISOString().slice(0, 10);\nconst items = $input.first().json.items || [];\nreturn items.map(item => {\n  const idempotencyKey = `${item.loanId}:${today}`;\n  const payload = JSON.stringify({ loanId: item.loanId, idempotencyKey });\n  const signature = crypto.createHmac('sha256', secret).update(payload).digest('hex');\n  return { json: { payload, signature } };\n});"
+      }
+    },
+    {
+      "id": "4",
+      "name": "Write Back to Convex",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [860, 300],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "parameters": {
+        "method": "POST",
+        "url": "={{$env.CONVEX_SITE_URL}}/mark-reminder-sent",
+        "sendHeaders": true,
+        "headerParameters": { "parameters": [{ "name": "X-LendLoop-Signature", "value": "={{$json.signature}}" }] },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{$json.payload}}"
+      }
+    },
+    {
+      "id": "5",
+      "name": "Error Trigger",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [420, 500]
+    }
+  ],
+  "connections": {
+    "Daily Schedule": { "main": [[{ "node": "Fetch Overdue Loans", "type": "main", "index": 0 }]] },
+    "Fetch Overdue Loans": { "main": [[{ "node": "Sign & Mark Reminder Sent", "type": "main", "index": 0 }]] },
+    "Sign & Mark Reminder Sent": { "main": [[{ "node": "Write Back to Convex", "type": "main", "index": 0 }]] }
+  },
+  "settings": { "executionOrder": "v1" }
+}
