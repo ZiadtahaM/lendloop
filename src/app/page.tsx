@@ -46,7 +46,7 @@ export default function HomePage() {
         <section className="mt-8">
           <h2 className="text-lg font-semibold">Available Neighborhood Tools</h2>
           <ul className="mt-4 grid gap-3 sm:grid-cols-2">
-            {publicTools.map((t) => (
+            {publicTools.map((t: any) => (
               <li key={t._id} className="rounded-lg border bg-white p-4">
                 <p className="font-medium">{t.name}</p>
                 <p className="text-xs uppercase tracking-wide text-slate-500">{t.category}</p>
@@ -102,7 +102,7 @@ export default function HomePage() {
             </select>
           </div>
           <div className="mt-3 grid gap-3 sm:grid-cols-2">
-            {catalog.map((t) => (
+            {catalog.map((t: any) => (
               <div key={t._id} className="rounded-lg border bg-white p-4">
                 <div className="flex items-center justify-between">
                   <span className="font-medium">{t.name}</span>
@@ -128,7 +128,7 @@ export default function HomePage() {
         <section className="mt-6">
           <h2 className="font-semibold">Loans &amp; Automation Activity</h2>
           <ul className="mt-2 space-y-2">
-            {loans.map((l) => (
+            {loans.map((l: any) => (
               <li key={l._id} className="flex items-center justify-between rounded border bg-white p-3 text-sm">
                 <div>
                   <span className="font-medium">{l.startDate} → {l.endDate}</span> ({l.status})

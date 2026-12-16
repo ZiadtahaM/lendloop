@@ -1,5 +1,6 @@
 import { mutation, query } from "./_generated/server";
 import { v } from "convex/values";
+import type { GenericId } from "convex/values";
 
 async function requireUser(ctx: any) {
   const identity = await ctx.auth.getUserIdentity();
@@ -103,6 +104,6 @@ export const markTrustedLender = mutation({
       .withIndex("by_clerkId", (q) => q.eq("clerkId", args.targetClerkId))
       .unique();
     if (!target) throw new Error("User not found");
-    await ctx.db.patch(target._id, { trustedLender: args.trusted });
+    await ctx.db.patch(target._id as GenericId<"users">, { trustedLender: args.trusted });
   },
 });

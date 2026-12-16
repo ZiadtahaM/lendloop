@@ -1,6 +1,7 @@
 import { internalAction, internalMutation, mutation, query } from "./_generated/server";
 import { internal } from "./_generated/api";
 import { v } from "convex/values";
+import type { GenericId } from "convex/values";
 
 async function signPayload(secret: string, body: string): Promise<string> {
   const key = await crypto.subtle.importKey(
@@ -98,9 +99,9 @@ export const updateLoanStatus = mutation({
     }
 
     await ctx.db.patch(args.loanId, { status: args.status });
-    const tool = await ctx.db.get(loan.toolId);
+    const tool = await ctx.db.get(loan.toolId as GenericId<"tools">);
     if (tool) {
-      await ctx.db.patch(tool._id, { available: args.status !== "approved" });
+      await ctx.db.patch(tool._id as GenericId<"tools">, { available: args.status !== "approved" });
       await ctx.scheduler.runAfter(0, internal.loans.notifyN8n, {
         loanId: String(args.loanId),
         toolName: tool.name,
@@ -145,7 +146,7 @@ export const listOverdueInternal = query({
       .withIndex("by_status", (q) => q.eq("status", "approved"))
       .collect();
     return approved
-      .filter((l) => l.endDate < args.todayIso)
+      .filter((l) => typeof l.endDate === "string" && l.endDate < args.todayIso)
       .map((l) => ({
         loanId: String(l._id),
         borrowerId: l.borrowerClerkId,
